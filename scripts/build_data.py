@@ -164,7 +164,7 @@ def _get(url, data=None, headers=None, timeout=60):
 # meteofunghi.fungocenter.it
 # --------------------------------------------------------------------------
 
-def _get_json(url, timeout=60, attempts=4):
+def _get_json(url, timeout=60, attempts=5):
     """Retry transient upstream failures; never substitute stale or empty data."""
     for attempt in range(attempts):
         try:
@@ -918,10 +918,23 @@ def main():
                              if s["bias_pioggia"] not in (None, 1.0)},
         }
     except Exception as e:
-        meta["sorgenti"]["openmeteo"] = {"stato": "errore", "messaggio": str(e)}
-        print(f"[errore] open-meteo: {e}", file=sys.stderr)
-        _write("meta.json", meta)
-        return 1  # senza meteo non c'e' sito: fallisci la build
+        # Open-Meteo a volte risponde 429 o non completa l'handshake: e'
+        # un guasto loro e passeggero. Fallire qui non salvava il sito (resta
+        # online la versione precedente) ma mandava una mail a ogni intoppo e
+        # bloccava anche la pubblicazione del codice. Si ripubblicano quindi
+        # gli spot dell'ultimo aggiornamento riuscito, gli stessi che il sito
+        # mostra gia', e meta.json dice che sono rimasti indietro.
+        print(f"[warn] open-meteo: {e}", file=sys.stderr)
+        precedenti = spot_pubblicati()
+        if precedenti is None:
+            meta["sorgenti"]["openmeteo"] = {"stato": "errore", "messaggio": str(e)}
+            _write("meta.json", meta)
+            return 1  # niente meteo ne' copia precedente: non c'e' sito
+        _write("spots.json", precedenti)
+        meta["sorgenti"]["openmeteo"] = {
+            "stato": "errore",
+            "messaggio": f"{e} - mostrati i dati del {precedenti.get('giorno', '?')}",
+        }
 
     try:
         orario = fetch_orario(SPOTS)
@@ -974,6 +987,21 @@ def main():
     _write("meta.json", meta)
     print(json.dumps(meta["sorgenti"], indent=2, ensure_ascii=False))
     return 0
+
+
+SITO_DATI = "https://hypegodsrome.github.io/mush/data/"
+
+
+def spot_pubblicati():
+    """spots.json dell'ultima pubblicazione riuscita, o None se non arriva."""
+    try:
+        dati = _get_json(SITO_DATI + "spots.json", timeout=30, attempts=3)
+    except Exception as e:  # noqa: BLE001 - qualunque guasto vale "non c'e'"
+        print(f"[warn] copia pubblicata di spots.json: {e}", file=sys.stderr)
+        return None
+    if not isinstance(dati, dict) or not dati.get("spots"):
+        return None
+    return dati
 
 
 def _write(nome, obj):
