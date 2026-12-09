@@ -53,6 +53,7 @@
       crossorigin="anonymous" referrerpolicy="no-referrer">
 <link rel="stylesheet" href="assets/app.css">
 <link rel="stylesheet" href="assets/mountain.css">
+<link rel="stylesheet" href="assets/stile.css">
 </head>
 <body class="is-home login-public">
 
@@ -163,6 +164,7 @@
 
 <!-- ---------- PREVISIONE ---------- -->
 <section id="v-previsione" class="view" hidden>
+  <header class="vista-testa"><h1>Previsione</h1><p>Punteggio di crescita per zona e specie.</p></header>
   <div class="controls">
     <label>Zona
       <select id="sel-spot"></select>
@@ -413,6 +415,7 @@
 
 <!-- ---------- WEBCAM ---------- -->
 <section id="v-webcam" class="view" hidden>
+  <header class="vista-testa"><h1>Webcam</h1><p>Livata e dintorni, in diretta.</p></header>
   <p id="cam-time" class="muted small cam-update-time"></p>
   <div id="cams" class="cams"></div>
 
@@ -420,6 +423,7 @@
 
 <!-- ---------- METEO ---------- -->
 <section id="v-meteo" class="view" hidden>
+  <header class="vista-testa"><h1>Meteo</h1><p>Stazione al suolo e previsioni per zona.</p></header>
   <div class="controls">
     <label>Zona
       <select id="sel-meteo"></select>
