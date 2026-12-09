@@ -73,7 +73,7 @@ body[data-home-stagione] {
 .btn-ghost { background: var(--card); border-color: var(--line); color: var(--ink); }
 .btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
 .btn-icona { width: 48px; padding: 0; }
-:is(.btn, .btn-ghost, .livata-primary, .btn-google, .rank, .cz-r, .livata-shortcut):active { transform: scale(.98); }
+:is(.btn, .btn-ghost, .livata-primary, .btn-google, .rank, .cz-r):active { transform: scale(.98); }
 #v-home .livata-primary { justify-content: center; gap: 14px; padding: 0 1.8rem; min-height: 52px; }
 
 /* ---------- guscio e navigazione ---------- */
@@ -259,16 +259,7 @@ body.is-webcam .cam-update-time { text-align: center; }
 #v-home .livata-hero-content { justify-content: flex-end; padding-bottom: max(96px, env(safe-area-inset-bottom)); }
 #v-home .livata-logo { margin-top: auto; }
 #v-home .livata-primary { margin-top: auto; min-width: min(100%, 320px); }
-#v-home .livata-intro { display: block; text-align: center; }
-#v-home .livata-intro h2 { letter-spacing: -.045em; }
-#v-home .livata-intro p { max-width: 44ch; margin: 14px auto 0; }
-#v-home .livata-shortcuts { gap: 14px; margin-top: 8px; }
-#v-home .livata-shortcut { border-radius: var(--r); box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s; }
-#v-home .livata-shortcut:hover { transform: translateY(-3px); box-shadow: var(--sh-2); }
-#v-home .livata-shortcut-icon {
-  width: 48px; height: 48px; border-radius: 50%;
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--home-icon) 45%, transparent);
-}
+#v-home .livata-scroll-cue { display: none; }
 #v-home .livata-account { justify-content: center; }
 @media (max-width: 540px) {
   #v-home .livata-hero-content { padding-bottom: 26px; }
