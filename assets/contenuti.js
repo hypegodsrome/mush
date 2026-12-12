@@ -4,7 +4,7 @@ import { getFirestore, doc, getDocFromServer, setDoc, onSnapshot } from "https:/
 // inseriti con textContent: il pannello non permette HTML eseguibile.
 export const CONTENUTI = [
   ["home", "Sopratitolo", "#v-home .livata-kicker", "MONTI SIMBRUINI · LAZIO"],
-  ["home", "Descrizione principale", "#v-home .livata-hero p", "Paesaggi, webcam, meteo e sentieri dei Monti Simbruini."],
+  ["home", "Descrizione principale", "#v-home .livata-hero p", "Webcam e meteo dei Monti Simbruini."],
   ["home", "Pulsante webcam", "#v-home .livata-primary .cms-label", "Guarda le webcam"],
   ["previsione", "Stazione: titolo", "#v-previsione .stazione-previsione-wrap h2", "Stazione Monte Livata · misure attuali"],
   ["previsione", "Stazione: descrizione", "#v-previsione .stazione-previsione-wrap p", "Valori osservati alla stazione. Il punteggio e i prossimi giorni sono calcolati per la zona selezionata."],
