@@ -186,7 +186,6 @@ function apriApp(utente, opz = {}) {
   // Non e' una misura di sicurezza - chi conosce l'indirizzo ci arriva
   // comunque, e a quel punto sono le regole di Firestore a fermarlo.
   $("#link-adm").hidden = !opz.admin;
-  $("#home-adm").hidden = !opz.admin;
   // Senza questo catch un errore di render finisce in una promise rifiutata:
   // console muta e pagina a meta', senza che nessuno se ne accorga.
   avvia().catch((e) => {
@@ -199,7 +198,6 @@ function apriApp(utente, opz = {}) {
 if (!configurato && inLocale) {
   console.warn("Firebase non configurato: accesso libero perché sei in locale.");
   $("#btn-logout").hidden = true;
-  $("#btn-home-logout").hidden = true;
   apriApp(null);
 } else if (!configurato) {
   mostraGate("Firebase non è ancora configurato: compila assets/firebase-config.js "
@@ -297,7 +295,6 @@ if (!configurato && inLocale) {
   });
 
   $("#btn-logout").addEventListener("click", () => signOut(auth));
-  $("#btn-home-logout").addEventListener("click", () => signOut(auth));
 }
 
 // ==========================================================================

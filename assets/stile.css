@@ -262,7 +262,6 @@ body.is-webcam .cam-update-time { text-align: center; }
 #v-home .livata-logo { margin-top: auto; }
 #v-home .livata-primary { margin-top: auto; min-width: min(100%, 320px); }
 #v-home .livata-scroll-cue { display: none; }
-#v-home .livata-account { justify-content: center; }
 @media (max-width: 540px) {
   #v-home .livata-hero-content { padding-bottom: 26px; }
   #v-home .livata-primary { min-width: 0; width: 100%; max-width: 300px; }
@@ -341,3 +340,18 @@ body:has(#gate:not([hidden])) { padding-bottom: 0; }
   .pv-v::after { content: " km/h"; font-size: .85em; color: var(--ink-3); }
   .pv-mm { font-size: var(--t-xs); }
 }
+
+/* ---------- Home a tutto schermo ----------
+   La foto riempie lo schermo intero a ogni larghezza, ritagliata al centro
+   invece che ridotta: prima sul telefono restava 3:4 e sotto compariva il
+   fondo grigio della pagina. */
+body.is-home #v-home .livata-hero,
+body.is-home[data-home-stagione] #v-home .livata-hero {
+  height: 100vh; height: 100svh; min-height: 0; aspect-ratio: auto;
+}
+#v-home .livata-photo {
+  left: 0; right: 0; width: 100%; max-width: none; height: 100%;
+  object-fit: cover; object-position: center; transform: none; mask-image: none;
+}
+#v-home .livata-hero-content { min-height: 0; height: 100%; }
+body.is-home main { padding-bottom: 0 !important; }
