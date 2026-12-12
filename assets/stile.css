@@ -355,3 +355,16 @@ body.is-home[data-home-stagione] #v-home .livata-hero {
 }
 #v-home .livata-hero-content { min-height: 0; height: 100%; }
 body.is-home main { padding-bottom: 0 !important; }
+
+/* Scritte della Home sempre leggibili: con la foto a tutto schermo il testo
+   bianco cadeva sulla neve o sul cielo chiaro e sembrava sparire in
+   dissolvenza. Una velatura scura al centro e sui bordi lo tiene staccato
+   da qualsiasi foto di stagione. */
+#v-home .livata-shade {
+  background:
+    radial-gradient(ellipse 75% 40% at 50% 48%, #0e1b29a6 0%, #0e1b2966 55%, transparent 100%),
+    linear-gradient(180deg, #0e1b2999 0%, #0e1b2940 30%, #0e1b2940 70%, #0e1b29bf 100%);
+}
+#v-home .livata-hero-content { text-shadow: 0 1px 3px #0009, 0 4px 22px #000a; }
+#v-home .livata-hero-content p, #v-home .livata-kicker { color: #fff; opacity: 1; font-weight: 600; }
+#v-home .livata-logo { filter: drop-shadow(0 2px 6px #000a) drop-shadow(0 8px 24px #0008); }
