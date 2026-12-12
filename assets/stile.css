@@ -279,3 +279,49 @@ body.login-public .gate-card {
 .gate .btn-google { min-height: 54px; border-radius: var(--pill); text-shadow: none; }
 .gate-description { margin-bottom: 24px; }
 body:has(#gate:not([hidden])) { padding-bottom: 0; }
+
+/* ---------- riquadri dei valori: compatti, tre per riga sul telefono ---------- */
+.stazione { gap: 8px; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.obs { padding: 10px 8px; border-radius: 14px; }
+.obs-k { font-size: .6rem; letter-spacing: .06em; line-height: 1.25; min-height: 1.5em; }
+.obs-v { font-size: 1.2rem; margin-top: 2px; line-height: 1.2; }
+.obs-v small { font-size: .7rem; }
+.stazione > p.muted { margin-top: 2px !important; text-align: center; }
+@media (max-width: 540px) {
+  .stazione { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .obs { padding: 9px 4px; }
+  .obs-v { font-size: 1.05rem; }
+}
+
+/* ---------- meteo: pagina corta ---------- */
+#v-meteo h2 { margin: 2rem 0 .8rem; font-size: clamp(1.2rem, 2.2vw, 1.5rem); }
+#v-meteo .controls { margin-bottom: 0; }
+.previsioni { gap: 6px; }
+.pv-g { padding: 10px 14px; }
+.previsioni:not(.is-tutti) .pv-extra { display: none; }
+.pv-altri { display: flex; margin: 12px auto 0; }
+
+/* ---------- impostazioni ---------- */
+.imp-card {
+  display: grid; justify-items: center; gap: 4px; text-align: center;
+  padding: 28px 20px 24px; background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--r); box-shadow: var(--sh-1); max-width: 520px; margin: 0 auto;
+}
+.imp-foto { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; margin-bottom: 10px; box-shadow: 0 0 0 6px var(--bg-2); }
+.imp-iniziale { display: grid; place-items: center; background: var(--ink); color: var(--bg); font-size: 2rem; font-weight: 600; }
+.imp-iniziale[hidden] { display: none; }
+.imp-nome { font-size: 1.25rem; letter-spacing: -.02em; }
+.imp-email { color: var(--ink-2); font-size: var(--t-base); overflow-wrap: anywhere; }
+.imp-dati {
+  max-width: 520px; margin: 12px auto 0; padding: 4px 18px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh-1);
+}
+.imp-dati > div { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.imp-dati > div:last-child { border-bottom: 0; }
+.imp-dati dt { color: var(--ink-2); }
+.imp-dati dd { margin: 0; font-weight: 600; text-align: right; }
+.imp-azioni { display: grid; gap: 10px; max-width: 520px; margin: 20px auto 0; }
+.imp-azioni > * { width: 100%; text-decoration: none; }
+@media (max-width: 900px) {
+  .rail .voce-txt b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+}

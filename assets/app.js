@@ -152,11 +152,36 @@ function mostraGate(msg) {
   if (msg) { $("#gate-err").hidden = false; $("#gate-err").textContent = msg; }
 }
 
+/** Scheda Impostazioni: chi e' entrato, con che ruolo, e il pulsante per
+ *  uscire. Prima l'uscita era un'icona fissa sopra la barra di navigazione. */
+function renderImpostazioni(u, admin) {
+  const nome = u?.displayName || u?.email?.split("@")[0] || "Modalità sviluppo";
+  $("#imp-nome").textContent = nome;
+  $("#user").textContent = u?.email || "Accesso locale, senza account";
+  const foto = $("#imp-foto");
+  foto.hidden = !u?.photoURL;
+  if (u?.photoURL) foto.src = u.photoURL;
+  $("#imp-iniziale").hidden = !!u?.photoURL;
+  $("#imp-iniziale").textContent = nome.trim().charAt(0).toUpperCase();
+  const data = (t) => t
+    ? new Date(t).toLocaleString("it-IT", { dateStyle: "long", timeStyle: "short" })
+    : "n/d";
+  const righe = [
+    ["Ruolo", admin ? "Amministratore" : "Utente"],
+    ["Accesso con", u ? "Google" : "Nessuno (sviluppo locale)"],
+    ["Account creato", data(u?.metadata?.creationTime)],
+    ["Ultimo accesso", data(u?.metadata?.lastSignInTime)],
+  ];
+  $("#imp-dati").innerHTML = righe.map(([k, v]) =>
+    `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
+  $("#imp-adm").hidden = !admin;
+}
+
 function apriApp(utente, opz = {}) {
   amministratore = !!opz.admin;
   $("#gate").hidden = true;
   $("#app").hidden = false;
-  $("#user").textContent = utente?.email || "modalità sviluppo";
+  renderImpostazioni(utente, amministratore);
   // Il collegamento all'amministrazione compare solo a chi la puo' usare.
   // Non e' una misura di sicurezza - chi conosce l'indirizzo ci arriva
   // comunque, e a quel punto sono le regole di Firestore a fermarlo.
@@ -321,6 +346,10 @@ function riempiSelettori() {
     .map(([k, v]) => `<option value="${esc(k)}">${esc(v.nome.split(" (")[0])}</option>`).join("");
   $("#sel-meteo").innerHTML = $("#sel-spot").innerHTML;
   $("#sel-meteo").addEventListener("change", renderMeteo);
+  $("#pv-altri").addEventListener("click", () => {
+    $("#previsioni").classList.toggle("is-tutti");
+    renderMeteo();
+  });
 
   $("#sel-spot").addEventListener("change", (e) => {
     stato.spot = spots.find((s) => s.id === e.target.value);
@@ -1975,163 +2004,13 @@ function spotMeteo() {
   return stato.dati.spots.find((s) => s.id === $("#sel-meteo").value) || stato.spot;
 }
 
-// ==========================================================================
-// La linea del tempo
-//
-// Un giorno non e' una risposta. "Domani 18 gradi e 4 mm" puo' voler dire un
-// acquazzone alle sei del mattino e sole tutto il resto, oppure pioggia fine
-// dalle otto a sera: per chi deve decidere quando uscire e' la differenza fra
-// andarci e non andarci. Quindi le ore si scorrono, e le sette zone si
-// aggiornano tutte insieme - cosi' si vede anche DOVE il tempo e' diverso,
-// non solo quando.
-//
-// L'asse dei tempi e' uno solo, condiviso da tutte le zone: lo garantisce
-// build_data.py, che rifiuta di scrivere il file se una zona torna con ore
-// diverse dalle altre.
-// ==========================================================================
-
-let ORARIO = null;
-let oraSel = 0;
-let oraTimer = null;
-const ORA_MS = 260;          // un'ora ogni quarto di secondo
-
-async function montaOrario() {
-  if (ORARIO === null) {
-    ORARIO = await carica("orario").catch((e) => {
-      console.warn("meteo orario:", e.message);
-      return false;
-    });
-  }
-  const wrap = $(".linea-wrap");
-  if (!ORARIO) { if (wrap) wrap.hidden = true; return; }
-  if (wrap) wrap.hidden = false;
-
-  const sl = $("#linea-sl");
-  if (sl.max !== String(ORARIO.ore.length - 1)) {
-    sl.max = String(ORARIO.ore.length - 1);
-    // Si parte dall'ora corrente, non dall'inizio del file: la prima domanda
-    // e' sempre "adesso", il resto lo si cerca trascinando.
-    oraSel = indiceOraCorrente();
-    sl.value = String(oraSel);
-    disegnaGiorni();
-    sl.addEventListener("input", () => { fermaOre(); mostraOra(+sl.value); });
-    $("#linea-play").addEventListener("click", () => (oraTimer ? fermaOre() : avviaOre()));
-  }
-  mostraOra(oraSel);
-}
-
-/* Le ore del file sono locali e senza fuso ("2026-09-10T17:00"): confrontarle
-   come testo con l'ora locale di adesso evita di passare per Date, che su
-   quelle stringhe assume comportamenti diversi da browser a browser. */
-function indiceOraCorrente() {
-  const d = new Date();
-  const p = (n) => String(n).padStart(2, "0");
-  const adesso = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:00`;
-  const i = ORARIO.ore.indexOf(adesso);
-  if (i >= 0) return i;
-  // Se l'ora esatta non c'e' (file vecchio di qualche ora) si prende la prima
-  // successiva, e in mancanza l'ultima disponibile.
-  const dopo = ORARIO.ore.findIndex((o) => o >= adesso);
-  return dopo >= 0 ? dopo : ORARIO.ore.length - 1;
-}
-
-/* La striscia dei giorni: ogni giorno largo quanto le ore che contiene, cosi'
-   il primo e l'ultimo - che spesso sono spezzoni - non mentono sulla loro
-   durata. */
-function disegnaGiorni() {
-  const conteggio = new Map();
-  for (const o of ORARIO.ore) {
-    const g = o.slice(0, 10);
-    conteggio.set(g, (conteggio.get(g) || 0) + 1);
-  }
-  const tot = ORARIO.ore.length;
-  const oggi = new Date().toISOString().slice(0, 10);
-  $("#linea-giorni").innerHTML = [...conteggio].map(([g, n]) => {
-    const d = giorno(g);
-    return `<span class="lg-g${g === oggi ? " is-oggi" : ""}"
-      style="flex:0 0 ${(100 * n / tot).toFixed(3)}%">
-      <b>${DOW[d.getUTCDay()]}</b><span>${g.slice(8, 10)}</span></span>`;
-  }).join("");
-}
-
-function mostraOra(i) {
-  if (!ORARIO) return;
-  oraSel = Math.max(0, Math.min(ORARIO.ore.length - 1, i));
-  const sl = $("#linea-sl");
-  sl.value = String(oraSel);
-
-  const iso = ORARIO.ore[oraSel];
-  const d = giorno(iso.slice(0, 10));
-  const testa = `${DOW[d.getUTCDay()]} ${iso.slice(8, 10)}, ${iso.slice(11, 16)}`;
-
-  const b = $("#linea-bolla");
-  b.textContent = testa;
-  // La bolla insegue il cursore. Il 2% di margine ai lati tiene conto della
-  // pallina del cursore, che non arriva mai al bordo esatto della pista.
-  const f = ORARIO.ore.length > 1 ? oraSel / (ORARIO.ore.length - 1) : 0;
-  b.style.left = `calc(${(2 + f * 96).toFixed(2)}% )`;
-
-  const adesso = indiceOraCorrente();
-  b.classList.toggle("is-adesso", oraSel === adesso);
-
-  $("#ora-zone").innerHTML = stato.dati.spots.map((s) => {
-    const z = ORARIO.zone[s.id];
-    if (!z) return "";
-    const [ic, desc] = MET ? MET.tempo(z.cod[oraSel]) : ["", ""];
-    const mm = z.mm[oraSel], prob = z.prob[oraSel];
-    return `<div class="oz${s.id === stato.spot.id ? " is-sel" : ""}"
-                 data-spot="${esc(s.id)}" title="${esc(desc)}">
-      <div class="oz-n">${esc(s.nome)}</div>
-      <div class="oz-i">${ic}</div>
-      <div class="oz-t">${z.t[oraSel] == null ? "&ndash;"
-        : Math.round(z.t[oraSel]) + "&deg;"}</div>
-      <div class="oz-d">
-        ${mm > 0 ? `<span class="oz-mm">${mm.toFixed(1).replace(".", ",")} mm</span>`
-                 : `<span class="muted">${prob == null ? "" : prob + "%"}</span>`}
-        <span class="muted">${z.vento[oraSel] == null ? "" : z.vento[oraSel] + " km/h"}</span>
-      </div>
-    </div>`;
-  }).join("");
-
-  $$("#ora-zone .oz").forEach((el) => el.addEventListener("click", () => {
-    const s = stato.dati.spots.find((x) => x.id === el.dataset.spot);
-    if (!s) return;
-    stato.spot = s;
-    $("#sel-spot").value = s.id;
-    $("#sel-meteo").value = s.id;
-    renderMeteo();
-    renderPrevisione();
-  }));
-}
-
-function avviaOre() {
-  if (oraTimer || !ORARIO) return;
-  $("#linea-play").textContent = "\u275a\u275a";
-  oraTimer = setInterval(() => {
-    if (oraSel >= ORARIO.ore.length - 1) { fermaOre(); return; }
-    mostraOra(oraSel + 1);
-  }, ORA_MS);
-}
-
-function fermaOre() {
-  if (!oraTimer) return;
-  clearInterval(oraTimer);
-  oraTimer = null;
-  $("#linea-play").textContent = "\u25b6";
-}
-
 function renderMeteo() {
   const s = spotMeteo();
-  $("#meteo-zona").textContent = `${s.nome} · ${Math.round(s.quota_dem)} m`;
-  $("#meteo-zona2").textContent = s.nome;
   // La stazione parla solo per le zone che le stanno intorno.
   $("#staz-wrap").hidden = !(stato.dati.stazione && s.rh_stazione != null);
   renderStazione();
   renderPrevisioniMeteo(s);
-  renderConfrontoZone();
   renderStatModello(s);
-  renderFonti(s);
-  renderChart(s);
 }
 
 
@@ -2148,6 +2027,10 @@ async function caricaMeteoLib() {
   return MET;
 }
 
+// Una settimana basta per decidere quando salire: gli altri giorni restano a
+// un tocco, senza allungare la pagina a ogni visita.
+const GIORNI_VISIBILI = 7;
+
 function renderPrevisioniMeteo(s) {
   if (!MET) return;
   const m = s.meteo, i0 = OGGI_I(s);
@@ -2158,7 +2041,7 @@ function renderPrevisioniMeteo(s) {
   for (let i = i0; i < fine; i++) {
     const [ic, testo] = MET.tempo(m.codice[i]);
     const p = m.prob_pioggia?.[i];
-    righe.push(`<div class="pv-g${i === i0 ? " is-oggi" : ""}">
+    righe.push(`<div class="pv-g${i === i0 ? " is-oggi" : ""}${i >= i0 + GIORNI_VISIBILI ? " pv-extra" : ""}">
       <div class="pv-d"><b>${i === i0 ? "Oggi" : esc(dow(m.giorni[i]))}</b>
         <span>${esc(gg(m.giorni[i]))}</span></div>
       <div class="pv-ic" title="${esc(testo)}">${ic}</div>
@@ -2175,68 +2058,13 @@ function renderPrevisioniMeteo(s) {
     </div>`);
   }
 
+  $("#pv-altri").hidden = righe.length <= GIORNI_VISIBILI;
+  $("#pv-altri").textContent = $("#previsioni").classList.contains("is-tutti")
+    ? "Mostra meno giorni" : `Mostra tutti i ${righe.length} giorni`;
   $("#previsioni").innerHTML = righe.join("")
     + `<p class="muted small" style="margin:.7rem 0 0">
         Alba ${esc(MET.ora(m.alba?.[i0]))} &middot; tramonto ${esc(MET.ora(m.tramonto?.[i0]))}.
         Open-Meteo sulle coordinate della zona, ${Math.round(s.quota_dem)} m.
-      </p>`;
-}
-
-/* Tutte le zone a confronto per oggi: la domanda vera non e' "che tempo fa",
-   e' "dove conviene andare". */
-function renderConfrontoZone() {
-  if (!MET) return;
-  const sel = spotMeteo();
-  $("#confronto").innerHTML = stato.dati.spots.map((s) => {
-    const i = OGGI_I(s), m = s.meteo;
-    if (i < 0) return "";
-    const [ic, testo] = MET.tempo(m.codice?.[i]);
-    const q = s.specie[stato.specie].oggi?.q ?? 0;
-    return `<button class="cz-r${s.id === sel.id ? " is-on" : ""}"
-              data-id="${esc(s.id)}" type="button">
-      <span class="cz-n">${esc(s.nome)}<small>${Math.round(s.quota_dem)} m</small></span>
-      <span class="cz-i" title="${esc(testo)}">${ic}</span>
-      <span class="cz-t">${Math.round(m.tmax[i])}&deg;<small>${Math.round(m.tmin[i])}&deg;</small></span>
-      <span class="cz-p">${m.prob_pioggia?.[i] ?? "&ndash;"}%</span>
-      <span class="cz-q" style="color:${coloreQ(q)}">${q.toFixed(1).replace(".", ",")}</span>
-    </button>`;
-  }).join("");
-
-  $$("#confronto .cz-r").forEach((b) => b.addEventListener("click", () => {
-    $("#sel-meteo").value = b.dataset.id;
-    renderMeteo();
-  }));
-}
-
-const ETICHETTE_FONTI = {
-  modello:  ["Modello operativo", "previsione corrente, parte passata"],
-  era5:     ["ERA5", "rianalisi, cella ~25 km"],
-  alta_ris: ["Alta risoluzione", "archivio previsioni, cella più fine"],
-};
-
-function renderFonti(s) {
-  const f = s.pioggia_fonti;
-  if (!f || !f.totali_per_fonte) { $("#fonti").innerHTML = ""; return; }
-  const tot = f.totali_per_fonte;
-  const vals = Object.values(tot);
-  const spread = Math.max(...vals) - Math.min(...vals);
-  const minTot = Math.min(...vals);
-
-  $("#fonti").innerHTML = Object.entries(tot)
-    .sort((a, b) => b[1] - a[1])
-    .map(([k, v]) => {
-      const [nome, sub] = ETICHETTE_FONTI[k] || [k, ""];
-      return `<div class="obs"><div class="obs-k">${esc(nome)}</div>
-        <div class="obs-v">${v.toFixed(0)} <small>mm</small></div>
-        <div class="obs-sub">${esc(sub)}</div></div>`;
-    }).join("")
-    + `<p class="muted small" style="grid-column:1/-1;margin:.2rem 0 0">
-        Totali sul periodo passato. Divergenza fra la più asciutta e la più
-        piovosa: <strong>${spread.toFixed(0)} mm</strong>${minTot > 0
-          ? `, cioè il ${Math.round(100 * spread / minTot)}% della più bassa` : ""}.
-        ${f.giorni_fusi} giorni fusi, scarto medio giornaliero
-        ${String(f.scarto_medio ?? "n/d").replace(".", ",")} mm (massimo
-        ${String(f.scarto_max ?? "n/d").replace(".", ",")} mm).
       </p>`;
 }
 
@@ -2333,53 +2161,6 @@ function renderStazione() {
   const st = stato.dati.stazione;
   $("#stazione").innerHTML = st ? htmlStazione(st)
     : '<p class="muted small">Stazione non raggiungibile.</p>';
-}
-
-/** Grafico combinato pioggia/temperatura, SVG scritto a mano: una libreria
- *  per due serie sarebbe piu' peso che codice. */
-function renderChart(s) {
-  const m = s.meteo;
-  const oggiIdx = OGGI_I(s);
-  const da = Math.max(0, oggiIdx - 30);
-  const gi = m.giorni.slice(da), pi = m.pioggia.slice(da), te = m.tmedia.slice(da);
-
-  const W = Math.max(620, gi.length * 14), H = 230, P = { t: 12, r: 34, b: 26, l: 34 };
-  const iw = W - P.l - P.r, ih = H - P.t - P.b;
-  const maxP = Math.max(5, ...pi.map((v) => v ?? 0));
-  const tMin = Math.min(...te.filter((v) => v != null)) - 2;
-  const tMax = Math.max(...te.filter((v) => v != null)) + 2;
-
-  const x = (i) => P.l + (i + 0.5) * (iw / gi.length);
-  const yP = (v) => P.t + ih - (v / maxP) * ih;
-  const yT = (v) => P.t + ih - ((v - tMin) / (tMax - tMin)) * ih;
-  const bw = Math.max(3, (iw / gi.length) - 3);
-
-  const barre = pi.map((v, i) => v == null || v <= 0 ? "" :
-    `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${yP(v).toFixed(1)}" width="${bw.toFixed(1)}"
-       height="${(P.t + ih - yP(v)).toFixed(1)}" rx="1.5" class="ch-rain"/>`).join("");
-
-  const linea = te.map((v, i) => v == null ? null : `${x(i).toFixed(1)},${yT(v).toFixed(1)}`)
-    .filter(Boolean).join(" ");
-
-  const oggiX = x(oggiIdx - da);
-  const etichette = gi.map((g, i) => (i % 5 === 0 || i === gi.length - 1)
-    ? `<text x="${x(i).toFixed(1)}" y="${H - 8}" class="ch-lab" font-size="9"
-         text-anchor="middle">${gg(g)}</text>` : "").join("");
-
-  $("#chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img"
-      aria-label="Pioggia giornaliera e temperatura media">
-    <line x1="${P.l}" y1="${P.t + ih}" x2="${W - P.r}" y2="${P.t + ih}" class="ch-asse"/>
-    ${barre}
-    <polyline points="${linea}" fill="none" class="ch-temp" stroke-width="1.8"
-      stroke-linejoin="round" stroke-linecap="round"/>
-    <line x1="${oggiX.toFixed(1)}" y1="${P.t}" x2="${oggiX.toFixed(1)}" y2="${P.t + ih}"
-      class="ch-oggi" stroke-dasharray="3 3" stroke-width="1"/>
-    <text x="${P.l - 6}" y="${P.t + 8}" class="ch-lab-rain" font-size="9" text-anchor="end">${maxP.toFixed(0)}</text>
-    <text x="${P.l - 6}" y="${P.t + ih}" class="ch-lab-rain" font-size="9" text-anchor="end">0</text>
-    <text x="${W - P.r + 6}" y="${yT(tMax - 2).toFixed(1)}" class="ch-lab-temp" font-size="9">${(tMax - 2).toFixed(0)}°</text>
-    <text x="${W - P.r + 6}" y="${yT(tMin + 2).toFixed(1)}" class="ch-lab-temp" font-size="9">${(tMin + 2).toFixed(0)}°</text>
-    ${etichette}
-  </svg>`;
 }
 
 // ==========================================================================
@@ -2543,7 +2324,6 @@ function applicaSezioni() {
     $$(".view").forEach(s => { s.hidden = true; });
     $("main").classList.remove("e-mappa");
     fermaAntenne();
-    fermaOre();
     if ($("#lb").open) $("#lb").close();
     if ($("#sd").open) $("#sd").close();
     return;
@@ -2577,8 +2357,5 @@ function mostraVista(b) {
   if (v === "mappa") avviaMappa();
   if (v === "webcam") montaCams();
   else fermaVideoCams($("#cams"));
-  if (v === "meteo") caricaMeteoLib().then(() => { renderMeteo(); montaOrario(); });
-  // Lo scorrimento delle ore va fermato uscendo dalla scheda: un timer che
-  // continua a ridisegnare una vista nascosta e' solo batteria buttata.
-  if (v !== "meteo") fermaOre();
+  if (v === "meteo") caricaMeteoLib().then(renderMeteo);
 }

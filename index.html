@@ -104,6 +104,11 @@
     <span class="voce-txt"><b>Meteo</b><small>Stazione e statistiche per zona</small></span>
     <em class="voce-fr">›</em>
   </button>
+  <button class="voce" data-view="impostazioni" type="button">
+    <i class="voce-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></i>
+    <span class="voce-txt"><b>Impostazioni</b><small>Il tuo account</small></span>
+    <em class="voce-fr">›</em>
+  </button>
   <button class="voce" data-view="mappa" type="button">
     <i class="voce-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 5 7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16m6-14v16"/><path d="m4 15 3-4 3 2 3-5 4 4 3-2"/></svg></i>
     <span class="voce-txt"><b>Mappa</b><small>Boschi, pioggia, crescita</small></span>
@@ -126,11 +131,6 @@
     <em class="voce-fr">›</em>
   </a>
 
-  <div class="rail-piede">
-    <span id="user" class="user"></span>
-    <button id="btn-logout" class="btn-ghost btn-icona" type="button"
-            title="Esci" aria-label="Esci">⏻</button>
-  </div>
 </nav>
 
 <main>
@@ -422,60 +422,36 @@
     </label>
   </div>
 
-  <span class="eyebrow">Ora per ora</span>
-  <h2 id="meteo-orario-titolo">Che tempo fa, e quando</h2>
-  <p class="muted small">Trascina la barra, o premi play: la temperatura, la
-     pioggia e il vento di tutte le zone si spostano all'ora scelta.</p>
-
-  <div class="linea-wrap">
-    <div id="ora-zone" class="ora-zone"></div>
-    <div class="linea">
-      <button id="linea-play" class="linea-play" type="button"
-              aria-label="Avvia o ferma lo scorrimento delle ore">&#9654;</button>
-      <div class="linea-pista">
-        <div id="linea-bolla" class="linea-bolla"></div>
-        <input id="linea-sl" class="linea-sl" type="range" min="0" max="0" value="0"
-               aria-label="Ora mostrata">
-        <div id="linea-giorni" class="linea-giorni"></div>
-      </div>
-    </div>
-  </div>
-
   <div id="staz-wrap">
-    <h2>Stazione al suolo — misurato</h2>
+    <h2>Stazione al suolo</h2>
     <div id="stazione" class="stazione"></div>
   </div>
 
-  <span class="eyebrow">Previsione</span>
-  <h2>Prossimi giorni — <span id="meteo-zona2"></span></h2>
+  <h2>Prossimi giorni</h2>
   <div id="previsioni" class="previsioni"></div>
+  <button id="pv-altri" class="btn-ghost pv-altri" type="button" hidden>Mostra tutti i giorni</button>
 
-  <span class="eyebrow">Confronto</span>
-  <h2 id="meteo-confronto-titolo">Tutte le zone oggi</h2>
-  <p class="muted small">Tocca una riga per aprirne i dati. L'ultima colonna
-     è il punteggio di crescita per la specie scelta.</p>
-  <div id="confronto" class="confronto"></div>
-
-  <h2>Dati previsti — <span id="meteo-zona"></span></h2>
+  <h2>Dati previsti</h2>
   <div id="stat-modello" class="stazione"></div>
-
-  <h2 id="meteo-fonti-titolo">Pioggia passata: le fonti a confronto</h2>
-  <p class="muted small">
-    Il modello non si fida di una fonte sola. Tre serie indipendenti sullo
-    stesso periodo, fuse giorno per giorno con la mediana. Se litigano fra loro,
-    il punteggio di quei giorni vale meno.
-  </p>
-  <div id="fonti" class="stazione"></div>
-
-  <h2 id="meteo-grafico-titolo">Pioggia e temperatura — 30 giorni + previsione</h2>
-  <div id="chart" class="chart"></div>
-  <p class="muted small">
-    Barre: pioggia giornaliera (mm). Linea: temperatura media (°C).
-    La parte a destra della linea tratteggiata è previsione.
-  </p>
 </section>
 
 
+
+<!-- ---------- IMPOSTAZIONI ---------- -->
+<section id="v-impostazioni" class="view" hidden>
+  <header class="vista-testa"><h1>Impostazioni</h1><p>Il tuo account su Monte Livata.</p></header>
+  <div class="imp-card">
+    <img id="imp-foto" class="imp-foto" alt="" referrerpolicy="no-referrer" hidden>
+    <span id="imp-iniziale" class="imp-foto imp-iniziale" aria-hidden="true"></span>
+    <b id="imp-nome" class="imp-nome"></b>
+    <span id="user" class="imp-email"></span>
+  </div>
+  <dl id="imp-dati" class="imp-dati"></dl>
+  <div class="imp-azioni">
+    <a id="imp-adm" class="btn-ghost" href="adm/" hidden>Amministrazione</a>
+    <button id="btn-logout" class="btn" type="button">Esci dall&rsquo;account</button>
+  </div>
+</section>
 
 </main>
 </div>
