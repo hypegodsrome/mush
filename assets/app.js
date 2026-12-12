@@ -2004,10 +2004,18 @@ function spotMeteo() {
   return stato.dati.spots.find((s) => s.id === $("#sel-meteo").value) || stato.spot;
 }
 
+const STAZ_RAGGIO_KM = 3;
+
 function renderMeteo() {
   const s = spotMeteo();
-  // La stazione parla solo per le zone che le stanno intorno.
-  $("#staz-wrap").hidden = !(stato.dati.stazione && s.rh_stazione != null);
+  $("#meteo-zona").textContent = s.nome;
+  $("#meteo-zona2").textContent = s.nome;
+  // La stazione e' un solo strumento, al Centro Visite di Livata: mostrarla
+  // per Subiaco o Jenne faceva sembrare che il cambio di zona non cambiasse
+  // nulla. Compare solo per le zone a due passi da lei.
+  const st = stato.dati.stazione;
+  $("#staz-wrap").hidden = !(st && st.lat != null
+    && Math.hypot((s.lat - st.lat) * 111, (s.lon - st.lon) * 83) <= STAZ_RAGGIO_KM);
   renderStazione();
   renderPrevisioniMeteo(s);
   renderStatModello(s);

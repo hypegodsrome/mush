@@ -19,7 +19,7 @@ export const CONTENUTI = [
   ["specie", "Titolo", "#v-specie > h2", "Cosa si trova sui Simbruini"],
   ["specie", "Descrizione", "#v-specie > p.muted", "Le specie che crescono fra Livata, Subiaco e la valle dell'Aniene. Per ognuna: dove cercarla, quando, come si riconosce in mano, e soprattutto cosa le somiglia."],
   ["webcam", "Pulsante aggiornamento", "#btn-cams", "Aggiorna immagini"],
-  ["meteo", "Titolo stazione", "#v-meteo #staz-wrap h2", "Stazione al suolo"],
+  ["meteo", "Titolo stazione", "#v-meteo #staz-wrap h2", "Stazione al suolo · Monte Livata"],
 ].map(([sezione, etichetta, selettore, predefinito]) => ({
   sezione, etichetta, selettore, predefinito,
   chiave: `${sezione}_${selettore.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "").toLowerCase()}`,

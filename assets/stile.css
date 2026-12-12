@@ -105,27 +105,29 @@ main { max-width: 1080px; }
 #btn-cams { border-radius: var(--pill); }
 
 @media (max-width: 900px) {
-  /* Barra in basso che galleggia, staccata dai bordi come in un'app. */
+  /* Barra in basso fissa, a tutta larghezza, come la barra delle schede
+     di un'app. Niente backdrop-filter: su Safari per iOS un elemento fisso
+     con lo sfocato veniva coperto dalla zona della barra del browser. */
   .rail {
-    left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
-    inset: auto 12px calc(10px + env(safe-area-inset-bottom)) 12px;
-    width: auto; height: 66px; padding: 6px;
-    border: 1px solid var(--line); border-radius: 26px;
-    background: color-mix(in srgb, var(--card) 88%, transparent);
-    backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    box-shadow: 0 12px 36px rgb(0 0 0 / .16);
+    inset: auto 0 0 0; width: 100%; height: auto;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    border: 0; border-top: 1px solid var(--line); border-radius: 0;
+    background: var(--card); backdrop-filter: none; -webkit-backdrop-filter: none;
+    box-shadow: 0 -4px 16px rgb(0 0 0 / .06);
+    transform: translateZ(0); z-index: 2000;
   }
-  .rail > .voce { height: 54px; border-radius: 20px; border: 0; box-shadow: none; gap: 3px; }
+  .rail > .voce { height: 50px; border-radius: 14px; border: 0; box-shadow: none; gap: 2px; }
   .rail > .voce.is-on { background: var(--bg-2); }
-  .rail .voce-ic { width: 24px; height: 24px; min-height: 24px; background: transparent !important; color: var(--ink-2); }
+  .rail .voce-ic { width: 22px; height: 22px; min-height: 22px; background: transparent !important; color: var(--ink-2); }
+  .rail .voce-ic svg { width: 20px; height: 20px; }
   .rail .voce.is-on .voce-ic { background: transparent !important; color: var(--ink); }
-  .voce-txt b { color: var(--ink-2); font-weight: 600; }
+  .voce-txt b { color: var(--ink-2); font-weight: 600; font-size: .64rem; }
   .voce.is-on .voce-txt b { color: var(--ink); }
-  body { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
-  main { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  main { padding-bottom: 32px; }
   .mountain-coordinate { display: none; }
   .rail-piede button { border-radius: 50%; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(12px); }
-  .mappa-scena { height: calc(100dvh - 150px - env(safe-area-inset-bottom)); border-radius: var(--r); overflow: hidden; }
+  .mappa-scena { height: calc(100dvh - 140px - env(safe-area-inset-bottom)); border-radius: var(--r); overflow: hidden; }
 }
 
 /* ---------- controlli: scheda morbida, menu a tendina grandi ---------- */
@@ -324,4 +326,18 @@ body:has(#gate:not([hidden])) { padding-bottom: 0; }
 .imp-azioni > * { width: 100%; text-decoration: none; }
 @media (max-width: 900px) {
   .rail .voce-txt b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+}
+
+/* ---------- prossimi giorni: una riga sola per giorno ---------- */
+.pv-g { grid-template-columns: 4.6rem 1.8rem 4.4rem 1fr auto; padding: 8px 14px; gap: 10px; border-radius: 14px; }
+.pv-d b, .pv-t b { font-size: var(--t-base); }
+.pv-ic { font-size: 1.15rem; }
+.pv-v { font-size: var(--t-sm); }
+@media (max-width: 700px) {
+  .pv-g { grid-template-columns: 3.3rem 1.5rem 3.6rem 1fr auto; gap: 6px; padding: 7px 10px; }
+  .pv-d span { display: none; }
+  .pv-v { grid-column: auto; text-align: right; color: var(--ink-2); font-size: var(--t-xs); }
+  .pv-raf, .pv-v small { display: none; }
+  .pv-v::after { content: " km/h"; font-size: .85em; color: var(--ink-3); }
+  .pv-mm { font-size: var(--t-xs); }
 }
