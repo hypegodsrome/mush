@@ -2345,6 +2345,7 @@ function mostraVista(b) {
   const v = b.dataset.view;
   document.body.classList.toggle("is-home", v === "home");
   document.body.classList.toggle("is-webcam", v === "webcam");
+  document.body.classList.toggle("is-meteo", v === "meteo");
   $$(".voce[data-view]").forEach((x) => x.classList.toggle("is-on", x === b));
   $$(".view").forEach((s) => { s.hidden = s.id !== "v-" + v; });
 

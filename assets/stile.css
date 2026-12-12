@@ -368,3 +368,21 @@ body.is-home main { padding-bottom: 0 !important; }
 #v-home .livata-hero-content { text-shadow: 0 1px 3px #0009, 0 4px 22px #000a; }
 #v-home .livata-hero-content p, #v-home .livata-kicker { color: #fff; opacity: 1; font-weight: 600; }
 #v-home .livata-logo { filter: drop-shadow(0 2px 6px #000a) drop-shadow(0 8px 24px #0008); }
+
+/* Meteo e Webcam: niente logo in testa, il titolo della scheda basta. */
+body.is-webcam .mountain-heading, body.is-meteo .mountain-heading { display: none; }
+body.is-webcam main, body.is-meteo main { padding-top: max(28px, env(safe-area-inset-top)); }
+
+/* Aggiorna immagini: sotto il sottotitolo, piccolo. */
+body.is-webcam .vista-testa #btn-cams {
+  display: inline-flex; margin-top: 14px; min-height: 36px; width: auto;
+  padding: 0 14px; gap: 6px; font-size: .8rem;
+}
+body.is-webcam .vista-testa #btn-cams .btn-cams-label { display: inline; }
+.vista-testa #btn-cams .btn-cams-icon { font-size: 1rem; }
+
+/* Orario delle immagini su una riga sola, in piccolo. */
+body.is-webcam .cam-update-time {
+  font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-align: center; margin: 0 0 16px;
+}
