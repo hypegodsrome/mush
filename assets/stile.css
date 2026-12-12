@@ -324,7 +324,16 @@ body:has(#gate:not([hidden])) { padding-bottom: 0; }
 .imp-azioni { display: grid; gap: 10px; max-width: 520px; margin: 20px auto 0; }
 .imp-azioni > * { width: 100%; text-decoration: none; }
 @media (max-width: 900px) {
-  .rail .voce-txt b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+  /* Etichette sempre intere: niente puntini che le facevano sparire. Ogni
+     voce prende la larghezza che le serve, cosi' "Impostazioni" e
+     "Previsione" ci stanno anche con tutte le schede visibili. */
+  .rail > .voce { flex: 1 1 auto; width: auto; min-width: 0; padding: 3px 3px; }
+  .rail .voce-txt { width: auto; overflow: visible; }
+  .rail .voce-txt b {
+    max-width: none; overflow: visible; text-overflow: clip; white-space: nowrap;
+    font-size: .6rem; letter-spacing: -.01em; opacity: 1; color: var(--ink-2);
+  }
+  .rail .voce.is-on .voce-txt b { color: var(--ink); }
 }
 
 /* ---------- prossimi giorni: una riga sola per giorno ---------- */
