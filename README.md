@@ -31,12 +31,15 @@ Nel pannello admin si possono mostrare o nascondere anche le sette località gi�
 calcolate. La scelta modifica le viste Meteo, Previsione e Mappa per gli utenti;
 almeno una località deve restare visibile. Per aggiungere una località nuova
 servono coordinate e dati meteo nel generatore, oltre a un aggiornamento delle
-regole Firestore.
+regole Firestore. Campo dell'Osso fa eccezione: sta in `ZONE_METEO`, compare solo
+nella pagina Meteo e non ha punteggio funghi, quindi non richiede regole nuove.
 
 Il pannello consente inoltre di nascondere singole webcam e di pubblicare i testi
 editoriali di Home, Previsione, Mappa, Specie, Webcam e Meteo. Le webcam non attive
 non compaiono nella pagina pubblica; il browser rilegge periodicamente lo stato
-generato dalla CI e le mostra di nuovo quando tornano attive. Le modifiche ai
+generato dalla CI e le mostra di nuovo quando tornano attive. Quelle con
+`"fissa": True` in `build_data.py` restano in fondo alla pagina anche da ferme, con
+la data dell'ultima immagine. Le modifiche ai
 testi sono salvate in `impostazioni/contenuti`, quelle alle webcam in
 `impostazioni/webcam`; entrambe richiedono le regole Firestore aggiornate.
 Le foto delle quattro stagioni si possono sostituire inserendo un URL HTTPS
@@ -119,8 +122,14 @@ python scripts/build_data.py          # rigenera data/*.json
 |---|---|---|
 | [Open-Meteo](https://open-meteo.com/) | 92 giorni di storico + 16 di previsione, umidità e temperatura del suolo | API pubblica, nessuna chiave |
 | [Rete Meteo Lazio RM-175](https://meteoregionelazio.it/rete/stazione.php?id=RM-175) | osservazioni reali da una Davis Vantage Pro 2 a 1345 m | scraping |
+| [Tana del Lupo, Campo dell'Osso](https://www.casettemontane.it/meteo/) | stazione a 1550 m, in diretta | la loro pagina in un iframe, ricaricata ogni minuto |
 | [Meteo Funghi](https://meteofunghi.fungocenter.it/) | griglia nazionale, 632 celle da 0,2° | scraping di `/embed` |
 | Windy | previsione puntuale, opzionale | disattivo finché manca il secret `WINDY_KEY` |
+
+La stazione della Tana del Lupo non passa dalla CI, che gira ogni sei ore: il
+visitatore vede la pagina originale, quindi gli stessi numeri nello stesso momento.
+Quei valori non entrano nel modello. L'altezza del riquadro è fissata in
+`stile.css`: se casettemontane.it cambia impaginazione va rimisurata lì.
 
 La stazione di Monte Livata entra nel modello in due modi, entro 8 km:
 
@@ -233,7 +242,7 @@ dispositivi senza API Fullscreen. Il pulsante Schermo intero attiva la modalità
 nativa quando disponibile. Chiudendo un video viene rimosso il relativo player.
 
 Si caricano **solo** all'apertura della scheda o premendo Aggiorna: nessun
-`setInterval`, nessun polling. Un tocco sull'immagine la apre a tutto schermo.
+polling delle immagini. Un tocco sull'immagine la apre a tutto schermo.
 
 ## Sicurezza
 

@@ -316,7 +316,8 @@ async function avvia() {
       carica("webcam").catch(() => null),
     ]);
     const localita = spots.spots.filter(s => amministratore || luoghiVisibili[s.id] !== false);
-    stato.dati = { spots: localita, giorno: spots.giorno, meta, mf, stazione, webcam };
+    stato.dati = { spots: localita, soloMeteo: spots.solo_meteo || [], giorno: spots.giorno,
+      meta, mf, stazione, webcam };
     stato.spot = localita[0];
   } catch (e) {
     $("main").innerHTML = `<div class="err"><b>Dati non disponibili.</b><br>${esc(e.message)}
@@ -335,14 +336,21 @@ async function avvia() {
 }
 
 function riempiSelettori() {
-  const { spots, meta } = stato.dati;
-  $("#sel-spot").innerHTML = spots
+  const { spots, soloMeteo, meta } = stato.dati;
+  const opzioni = (zone) => zone
     .map((s) => `<option value="${esc(s.id)}">${esc(s.nome)} · ${Math.round(s.quota_dem)} m</option>`)
     .join("");
+  $("#sel-spot").innerHTML = opzioni(spots);
   $("#sel-specie").innerHTML = Object.entries(meta.modello.specie)
     .map(([k, v]) => `<option value="${esc(k)}">${esc(v.nome.split(" (")[0])}</option>`).join("");
-  $("#sel-meteo").innerHTML = $("#sel-spot").innerHTML;
+  // Le zone di solo meteo stanno subito dopo la prima, non in fondo.
+  $("#sel-meteo").innerHTML = opzioni([spots[0], ...soloMeteo, ...spots.slice(1)]);
   $("#sel-meteo").addEventListener("change", renderMeteo);
+  $("#live-altri").addEventListener("click", (e) => {
+    const tutto = $("#live").classList.toggle("is-tutto");
+    e.currentTarget.setAttribute("aria-expanded", tutto);
+    e.currentTarget.textContent = tutto ? "Nascondi andamento" : "Mostra andamento 24 ore";
+  });
   $("#pv-altri").addEventListener("click", () => {
     $("#previsioni").classList.toggle("is-tutti");
     renderMeteo();
@@ -1832,7 +1840,11 @@ async function avviaVideoHls(video, cam, messaggio) {
   finally { videoHlsInAttesa.delete(video); }
 }
 
-const camsVive = () => (stato.dati.webcam?.cam || []).filter((c) => c.viva && webcamVisibili[c.id] !== false);
+// Le ferme restano fuori, tranne quelle segnate `fissa` in build_data.py: vanno
+// in coda, con scritto da quando non si aggiornano.
+const camsInPagina = () => (stato.dati.webcam?.cam || [])
+  .filter((c) => (c.viva || c.fissa) && webcamVisibili[c.id] !== false)
+  .sort((a, b) => b.viva - a.viva);
 
 function schedaCam(c, piccola) {
   // sandbox: lo stream e' di terzi e gira in un iframe. Gli si concede lo
@@ -1858,6 +1870,8 @@ function schedaCam(c, piccola) {
         <span class="cam-name">${esc(c.nome)}</span>
         <span class="cam-sub">${esc(piccola ? (c.errore || "non attiva") : c.dove)}</span>
       </figcaption>
+      ${piccola ? `<span class="cam-ferma">${c.ultimo ? "Ferma dal " + new Date(c.ultimo).toLocaleDateString("it-IT",
+          { day: "2-digit", month: "2-digit", year: "numeric" }) : "Non attiva"}</span>` : ""}
       <span class="cam-expand" aria-hidden="true">⛶ Ingrandisci</span>
       <div class="cam-msg"></div>
     </figure>`;
@@ -1879,7 +1893,7 @@ function montaCams() {
 
 function disegnaCams() {
   fermaVideoCams($("#cams"));
-  $("#cams").innerHTML = camsVive().map((c) => schedaCam(c, false)).join("")
+  $("#cams").innerHTML = camsInPagina().map((c) => schedaCam(c, !c.viva)).join("")
     || `<p class="muted small">Nessuna webcam attiva in questo momento.</p>`;
   $$("#v-webcam .cam").forEach((fig) => {
     fig.addEventListener("click", () => apriGrande(fig));
@@ -1998,7 +2012,8 @@ function avviaLightbox() {
  *  previsione: qui si viene per guardare i numeri di una zona, non per
  *  cambiare l'analisi. */
 function spotMeteo() {
-  return stato.dati.spots.find((s) => s.id === $("#sel-meteo").value) || stato.spot;
+  const id = $("#sel-meteo").value;
+  return [...stato.dati.spots, ...stato.dati.soloMeteo].find((s) => s.id === id) || stato.spot;
 }
 
 const STAZ_RAGGIO_KM = 3;
@@ -2009,15 +2024,45 @@ function renderMeteo() {
   $("#meteo-zona2").textContent = s.nome;
   // La stazione e' un solo strumento, al Centro Visite di Livata: mostrarla
   // per Subiaco o Jenne faceva sembrare che il cambio di zona non cambiasse
-  // nulla. Compare solo per le zone a due passi da lei.
+  // nulla. Compare solo per le zone a due passi da lei, e mai dove c'e' una
+  // stazione propria.
   const st = stato.dati.stazione;
-  $("#staz-wrap").hidden = !(st && st.lat != null
+  $("#staz-wrap").hidden = !!s.stazione_live || !(st && st.lat != null
     && Math.hypot((s.lat - st.lat) * 111, (s.lon - st.lon) * 83) <= STAZ_RAGGIO_KM);
+  $("#live-wrap").hidden = !s.stazione_live;
+  aggiornaLive();
   renderStazione();
   renderPrevisioniMeteo(s);
   renderStatModello(s);
 }
 
+/* ---------- stazione in diretta ----------
+   La pagina della stazione non manda header CORS: da qui i numeri non si
+   possono leggere e ridisegnare, e passati dalla CI sarebbero vecchi di ore.
+   Si mostra quindi la pagina originale, ricaricata ogni minuto come fa il sito
+   da cui viene: stessi valori, stesso momento.
+   A ogni giro si crea un iframe nuovo e il vecchio si toglie solo a
+   caricamento finito. Cambiare `src` a quello esistente lascerebbe un vuoto a
+   ogni minuto, e una voce in piu' nella cronologia: il tasto Indietro
+   smetterebbe di funzionare. */
+function aggiornaLive() {
+  const s = stato.dati && spotMeteo();
+  if (!s?.stazione_live || document.hidden || !navigator.onLine || $("#v-meteo").hidden) return;
+  const nuovo = document.createElement("iframe");
+  nuovo.title = "Stazione meteo in diretta · " + s.nome;
+  nuovo.referrerPolicy = "no-referrer";
+  nuovo.setAttribute("sandbox", "allow-scripts");
+  nuovo.setAttribute("scrolling", "no");
+  nuovo.style.visibility = "hidden";
+  nuovo.addEventListener("load", () => {
+    nuovo.style.visibility = "";
+    [...$("#live").children].forEach((x) => { if (x !== nuovo) x.remove(); });
+  });
+  nuovo.src = bust(s.stazione_live, Date.now());
+  $("#live").append(nuovo);
+}
+setInterval(aggiornaLive, 60_000);
+document.addEventListener("visibilitychange", aggiornaLive);
 
 /* ---------- previsione meteo ----------
    Nessun connettore meteo di mezzo: e' lo stesso dato Open-Meteo gia'
@@ -2105,7 +2150,7 @@ function renderStatModello(s) {
     + `<p class="muted small" style="grid-column:1/-1;margin:.2rem 0 0">
         Open-Meteo interpolato su ${s.lat.toFixed(4)}, ${s.lon.toFixed(4)} ·
         ${esc(s.bosco)}${s.bias_pioggia && s.bias_pioggia !== 1
-          ? ` · pioggia riscalata ×${String(s.bias_pioggia).replace(".", ",")} sulla stazione` : ""}
+          ? ` · pioggia riscalata ×${String(s.bias_pioggia).replace(".", ",")} sulla stazione di Livata` : ""}
         ${s.approssimata ? " · ⚠ posizione approssimativa, da confermare" : ""}
       </p>`;
 }

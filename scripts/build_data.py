@@ -87,9 +87,23 @@ SPOTS = [
      "alberi": {"faggio": 0.45, "quercia": 0.35, "castagno": 0.20}},
 ]
 
+# Zone che compaiono soltanto nella scheda Meteo: niente punteggio funghi,
+# niente mappa, e niente voce fra le localita' del pannello admin, perche' le
+# regole Firestore accettano soltanto gli id di SPOTS.
+# `stazione_live` e' una pagina che il sito mostra in un iframe: i numeri non
+# passano da qui. La CI gira ogni sei ore, mentre quella stazione si aggiorna
+# ogni cinque minuti e deve combaciare con la pagina d'origine. L'indirizzo va
+# ammesso in frame-src nella CSP di index.html (lo controlla --selftest).
+ZONE_METEO = [
+    {"id": "campo_osso", "nome": "Campo dell'Osso", "lat": 41.9481, "lon": 13.1665,
+     "bosco": "faggeta", "quota": 1550,    # quella dichiarata dalla stazione
+     "stazione_live": "https://www.casettemontane.it/webcam/stazione_meteo.php"},
+]
+
 # Webcam verificate una a una il 09/09/2026 senza header Referer. Lo stato
 # vivo/spento non e' scritto qui: lo misura probe_webcam() a ogni giro, cosi'
 # quando una stagionale riparte torna in pagina da sola.
+# `fissa` tiene in pagina una webcam anche da ferma, con scritto da quando.
 WEBCAM = [
     {"id": "livata_360", "nome": "Monte Livata - REALVIEWCAM360",
      "dove": "Livata paese, chiesa di San Giuseppe - 1429 m",
@@ -97,9 +111,14 @@ WEBCAM = [
     {"id": "livata_centro", "nome": "Monte Livata - Centro Visite Simbruini",
      "dove": "1345 m - stessa postazione della stazione meteo",
      "url": "https://www.meteo-lazio.it/webcam-livata/webcam.php?Resolution=640x480&Quality=Clarity"},
+    # L'originale e' https://livata.it/ccam.jpg, ma dal 29/12/2026 quel dominio
+    # risponde con il certificato di un altro sito e i browser lo rifiutano.
     {"id": "livata_orzella", "nome": "Monte Livata - Orzella Sport",
      "dove": "Pista e strada provinciale - 1350-1855 m",
-     "url": "https://livata.it/ccam.jpg"},
+     "url": "https://www.casettemontane.it/webcam-proxy.php?cam=1"},
+    {"id": "tana_lupo", "nome": "Campo dell'Osso - Tana del Lupo",
+     "dove": "Family Park - 1550 m",
+     "url": "https://www.casettemontane.it/webcam/tanadellupo.jpg"},
     {"id": "campaegli_cam", "nome": "Campaegli",
      "dove": "Cervara di Roma - 1400 m",
      "url": "https://www.meteoregionelazio.it/webcams/campaegli/FI9901EP_00626E8B72EB/snap/webcam.php?Resolution=640x480&Quality=Clarity"},
@@ -116,8 +135,8 @@ WEBCAM = [
     {"id": "monna_arrivo", "nome": "Monna dell'Orso - arrivo seggiovia",
      "dove": "1758 m - impianti sciistici",
      "url": "https://www.ramsatwebcams.it/monna002/foto/monna_arrivo2.jpg"},
-    {"id": "monna_pano", "nome": "Monna dell'Orso - panoramica",
-     "dove": "Impianti sciistici",
+    {"id": "monna_pano", "nome": "Monna dell'Orso - seggiovia a valle",
+     "dove": "1600 m - partenza degli impianti", "fissa": True,
      "url": "https://www.ramsatwebcams.it/montelivata/foto/monnadellorso_dexpano.jpg"},
     {"id": "livata_video", "nome": "Monte Livata - diretta video",
      "dove": "Stream RAMSAT REALVIEWCAM360",
@@ -761,13 +780,15 @@ def fetch_windy(lat, lon, key):
 # --------------------------------------------------------------------------
 
 def build_spots(oggi, stazione=None):
-    meteo = fetch_openmeteo(SPOTS)
-    if len(meteo) != len(SPOTS):
-        raise RuntimeError(f"Open-Meteo ha risposto per {len(meteo)} punti su {len(SPOTS)}")
+    """Una voce per ogni zona di SPOTS e poi di ZONE_METEO, in quest'ordine."""
+    zone = SPOTS + ZONE_METEO
+    meteo = fetch_openmeteo(zone)
+    if len(meteo) != len(zone):
+        raise RuntimeError(f"Open-Meteo ha risposto per {len(meteo)} punti su {len(zone)}")
 
     # Fonti indipendenti sul passato, sulla stessa finestra del modello.
     primo = meteo[0]["daily"]["time"][0]
-    fonti = fetch_fonti_passato(SPOTS, primo, oggi)
+    fonti = fetch_fonti_passato(zone, primo, oggi)
 
     # La norma stagionale non e' indispensabile: se cade, il sito perde il
     # confronto con gli anni passati ma i punteggi restano.
@@ -776,9 +797,10 @@ def build_spots(oggi, stazione=None):
     except Exception as e:
         print(f"[warn] clima: {e}", file=sys.stderr)
         clima = [None] * len(SPOTS)
+    clima += [None] * len(ZONE_METEO)   # serve solo alla previsione funghi
 
     out = []
-    for idx, (spot, m) in enumerate(zip(SPOTS, meteo)):
+    for idx, (spot, m) in enumerate(zip(zone, meteo)):
         d = m["daily"]
 
         # Ordine voluto: prima si fondono le fonti modellistiche fra loro, poi
@@ -801,7 +823,7 @@ def build_spots(oggi, stazione=None):
                 d["rh_stazione"] = [rh_st if g == oggi else None for g in d["time"]]
 
         specie = {}
-        for nome in growth.SPECIES:
+        for nome in growth.SPECIES if idx < len(SPOTS) else ():
             serie = growth.score_series(d, nome, spot.get("alberi"))
             futuro = [s for s in serie if s["data"] >= oggi]
             corrente = next((s for s in serie if s["data"] == oggi), serie[-1] if serie else None)
@@ -826,7 +848,7 @@ def build_spots(oggi, stazione=None):
 
         out.append({
             **spot,
-            "quota_dem": m.get("elevation"),
+            "quota_dem": spot.get("quota") or m.get("elevation"),
             "km_stazione": round(dist, 1),
             "bias_pioggia": k,
             "rh_stazione": rh_st,
@@ -903,8 +925,10 @@ def main():
         print(f"[warn] stazione: {e}", file=sys.stderr)
 
     try:
-        spots = build_spots(oggi, stazione)
-        _write("spots.json", {"giorno": oggi, "spots": spots})
+        zone = build_spots(oggi, stazione)
+        spots = zone[:len(SPOTS)]
+        _write("spots.json", {"giorno": oggi, "spots": spots,
+                              "solo_meteo": zone[len(SPOTS):]})
         f0 = spots[0]["pioggia_fonti"]
         meta["sorgenti"]["openmeteo"] = {
             "stato": "ok", "spots": len(spots),
@@ -1045,6 +1069,15 @@ def verifica_csp():
                 raise AssertionError(f"{pagina}: direttiva CSP mancante: {d}")
 
         print(f"  CSP {pagina}: hash inline verificato ({atteso[:20]}...)")
+
+        # Un iframe non ammesso resta bianco senza errori visibili in pagina.
+        if pagina == "index.html":
+            cornici = re.search(r"frame-src ([^;]+);", csp.group(1)).group(1).split()
+            for z in ZONE_METEO:
+                sito = "https://" + urllib.parse.urlsplit(z["stazione_live"]).netloc
+                if sito not in cornici:
+                    raise AssertionError(f"{pagina}: frame-src non ammette {sito}, "
+                                         f"la stazione di {z['nome']} non si vedrebbe")
 
 
 def verifica_sri():

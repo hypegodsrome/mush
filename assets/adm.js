@@ -187,7 +187,7 @@ async function caricaWebcam() {
     const catalogo = (await risposta.json()).cam || [];
     const valori = await leggiWebcam(app, catalogo.map(c => c.id));
     $("#webcam-opzioni").innerHTML = catalogo.map(c =>
-      `<label class="sezione-toggle"><span>${esc(c.nome)}<small class="admin-cam-state">${c.viva ? "Attiva" : "Non attiva"}</small></span><input type="checkbox" role="switch" name="${esc(c.id)}" ${valori[c.id] ? "checked" : ""}><span class="sezione-stato"></span></label>`).join("");
+      `<label class="sezione-toggle"><span>${esc(c.nome)}<small class="admin-cam-state">${c.viva ? "Attiva" : c.fissa ? "Ferma, resta in pagina" : "Non attiva"}</small></span><input type="checkbox" role="switch" name="${esc(c.id)}" ${valori[c.id] ? "checked" : ""}><span class="sezione-stato"></span></label>`).join("");
     $("#webcam-campi").disabled = false;
     $("#salva-webcam").disabled = false;
     $("#webcam-msg").textContent = "Le webcam disattivate non compaiono agli utenti.";

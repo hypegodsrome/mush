@@ -32,7 +32,7 @@
   font-src 'self';
   connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com https://api.rainviewer.com https://5e0add8153fcd.streamlock.net:1936;
   media-src 'self' blob: https://5e0add8153fcd.streamlock.net:1936;
-  frame-src https://g0.ipcamlive.com https://ecosite-34d60.firebaseapp.com https://apis.google.com https://accounts.google.com;
+  frame-src https://g0.ipcamlive.com https://www.casettemontane.it https://ecosite-34d60.firebaseapp.com https://apis.google.com https://accounts.google.com;
   form-action 'none';
   base-uri 'self';
   object-src 'none';
@@ -425,6 +425,12 @@
   <div id="staz-wrap">
     <h2>Stazione al suolo · Monte Livata</h2>
     <div id="stazione" class="stazione"></div>
+  </div>
+
+  <div id="live-wrap" class="live-wrap" hidden>
+    <div id="live" class="live"><p class="muted small">Carico i dati della stazione&hellip;</p></div>
+    <button id="live-altri" class="btn-ghost pv-altri" type="button" aria-expanded="false">Mostra andamento 24 ore</button>
+    <p class="muted small live-fonte">In diretta da <a href="https://www.casettemontane.it/meteo/" target="_blank" rel="noopener">casettemontane.it</a>, si aggiorna ogni minuto.</p>
   </div>
 
   <h2>Prossimi giorni · <span id="meteo-zona2"></span></h2>
