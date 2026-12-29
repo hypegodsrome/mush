@@ -424,8 +424,15 @@ body.is-webcam .cam-update-time {
   color-scheme: light;
   filter: var(--live-tinta, none);
 }
-.live-fonte { text-align: center; margin: 10px 0 0; font-size: .75rem; }
-@container (min-width: 450px) { .live, .live.is-tutto { height: 664px; } #live-altri { display: none; } }
+/* Chiuso, sul telefono, l'iframe ha del contenuto oltre il bordo e potrebbe
+   trattenere lo scorrimento del dito. Li' non c'e' nulla da toccare: i pulsanti
+   del grafico compaiono solo da aperto. */
+.live:not(.is-tutto) iframe { pointer-events: none; }
+@container (min-width: 450px) {
+  .live, .live.is-tutto { height: 664px; }
+  .live:not(.is-tutto) iframe { pointer-events: auto; }
+  #live-altri { display: none; }
+}
 @container (min-width: 677px) { .live, .live.is-tutto { height: 637px; } }
 @container (min-width: 904px) { .live, .live.is-tutto { height: 499px; } }
 
